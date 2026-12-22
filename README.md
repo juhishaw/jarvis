@@ -93,4 +93,10 @@ will ask macOS for **Microphone / Automation / Accessibility** permission.
 
 ---
 
+## License
+
+Released under the [MIT License](LICENSE) © 2026 Juhi Shaw.
+
+---
+
 *Personal project — not affiliated with Marvel or any "JARVIS" trademark.*
