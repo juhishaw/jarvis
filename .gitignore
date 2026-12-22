@@ -1,0 +1,13 @@
+# secrets & personal data — never commit
+.env
+contacts.json
+MEMORY.md
+spend.json
+traces.jsonl
+*.log
+
+# local runtime
+listener-venv/
+node_modules/
+*.off
+.DS_Store

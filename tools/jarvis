@@ -1,0 +1,49 @@
+#!/bin/bash
+# JARVIS agent tool-belt. The Claude agent calls these to touch the real world.
+#   jarvis do "<natural command>"   → open apps, tabs, Spotify, WhatsApp, search (via the bridge)
+#   jarvis remember "<fact>"        → save a durable fact about you
+#   jarvis recall                   → print everything remembered
+#   jarvis notes "<query>"          → retrieve from your Obsidian vault + projects (RAG)
+DIR="$HOME/projects/jarvis"
+MEM="$DIR/MEMORY.md"
+VAULT="$HOME/Documents/Obsidian Vault"
+sub="$1"; shift
+q="$*"
+
+case "$sub" in
+  do)
+    # never let the autonomous agent trigger irreversible outward actions
+    if printf '%s' "$q" | grep -qiE '^(deploy|push|commit|confirm|ship it|go live|send it)'; then
+      echo "BLOCKED: \"$q\" needs your own spoken confirmation — I won't auto-confirm push/deploy."; exit 0
+    fi
+    payload=$(node -e 'process.stdout.write(JSON.stringify({text:process.argv[1]}))' "$q")
+    curl -s localhost:4123/cmd -H 'Content-Type: application/json' -d "$payload" \
+      | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log(j.handled?j.spoken:("(no built-in action matched: "+ (j.spoken||"") +")"))}catch(e){console.log(d)}})'
+    ;;
+  remember)
+    [ -z "$q" ] && { echo "nothing to remember"; exit 0; }
+    echo "- ($(date +%F)) $q" >> "$MEM"
+    echo "Remembered: $q"
+    ;;
+  recall)
+    [ -f "$MEM" ] && cat "$MEM" || echo "(memory is empty)"
+    ;;
+  notes)
+    [ -z "$q" ] && { echo "need a query"; exit 0; }
+    # OR-match on the query words, skip node_modules noise
+    pat=$(printf '%s' "$q" | tr ' ' '|')
+    files=$(grep -rIlE --include='*.md' -i "$pat" "$VAULT" "$HOME/projects" 2>/dev/null | grep -v node_modules | head -4)
+    if [ -z "$files" ]; then echo "No notes found for: $q"; exit 0; fi
+    echo "SOURCES:"; echo "$files"
+    echo "---- CONTENT ----"
+    top=$(echo "$files" | head -1)
+    # per query word: a bounded snippet, so a common word can't flood out the specific one
+    for w in $q; do
+      echo "## '$w' in $(basename "$top"):"
+      grep -iE -A6 "$w" "$top" 2>/dev/null | head -14
+      echo
+    done
+    ;;
+  *)
+    echo "usage: jarvis do|remember|recall|notes ..." ;;
+esac

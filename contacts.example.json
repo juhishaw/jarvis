@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy to contacts.json (gitignored). Map a name to a WhatsApp number (country code + number, digits only).",
+  "mom": "919812345678",
+  "alex": "14155551234"
+}

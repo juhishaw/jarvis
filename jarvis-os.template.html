@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S. OS</title>
+<style>
+  :root{
+    --cyan:#38e1ff; --cyan-dim:#1a7f96; --gold:#ffcf6b;
+    --bg:#020608; --panel:rgba(11,28,38,.55); --line:rgba(56,225,255,.28);
+    --warn:#ff6b6b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 800px at 50% 40%, #04141d 0%, var(--bg) 70%);
+    color:var(--cyan); font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,monospace;
+    overflow:hidden; height:100vh; letter-spacing:.5px;
+  }
+  /* scanline overlay */
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(56,225,255,.03) 0 2px,transparent 2px 4px);
+    mix-blend-mode:screen}
+
+  .stage{display:grid;grid-template-columns:1fr 460px;height:100vh;gap:24px;padding:26px}
+  @media(max-width:900px){.stage{grid-template-columns:1fr}}
+
+  /* ---------- left: reactor + readout ---------- */
+  .left{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .brand{position:absolute;top:0;left:0;font-size:13px;color:var(--cyan-dim);text-transform:uppercase}
+  .brand b{color:var(--cyan)}
+  .reactor{position:relative;width:min(46vh,420px);aspect-ratio:1}
+  .ring{position:absolute;inset:0;border-radius:50%;border:1px solid var(--line)}
+  .ring.r1{inset:0;border-width:2px;border-top-color:var(--cyan);border-right-color:transparent;animation:spin 8s linear infinite}
+  .ring.r2{inset:9%;border-style:dashed;border-color:rgba(56,225,255,.35);animation:spin 14s linear infinite reverse}
+  .ring.r3{inset:20%;border-color:rgba(56,225,255,.2);animation:spin 22s linear infinite}
+  .ring.r4{inset:31%;border-top-color:var(--gold);border-left-color:transparent;animation:spin 6s linear infinite reverse}
+  .core{position:absolute;inset:38%;border-radius:50%;
+    background:radial-gradient(circle,#eafcff 0%,var(--cyan) 35%,var(--cyan-dim) 70%,transparent 72%);
+    box-shadow:0 0 40px 8px rgba(56,225,255,.45),0 0 120px 30px rgba(56,225,255,.18);
+    animation:pulse 3.2s ease-in-out infinite}
+  .core.speaking{animation:pulse 0.5s ease-in-out infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.06);opacity:1}}
+
+  .readout{margin-top:26px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 18px;min-width:120px;text-align:center;
+    backdrop-filter:blur(4px)}
+  .tile .k{font-size:10px;color:var(--cyan-dim);text-transform:uppercase;letter-spacing:1.5px}
+  .tile .v{font-size:22px;color:#eafcff;margin-top:4px}
+  .clock{position:absolute;top:0;right:0;text-align:right;font-size:12px;color:var(--cyan-dim)}
+  .clock #time{font-size:26px;color:#eafcff}
+
+  /* ---------- right: conversation ---------- */
+  .right{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;
+    backdrop-filter:blur(6px)}
+  .rhead{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:13px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:pulse 2s infinite}
+  .rhead .status{margin-left:auto;color:var(--cyan-dim);font-size:11px;text-transform:uppercase}
+  .log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .msg{max-width:88%;line-height:1.5;font-size:14px;animation:fade .4s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .msg.j{align-self:flex-start;color:#dff9ff}
+  .msg.j .who{color:var(--cyan);font-size:10px;letter-spacing:2px;display:block;margin-bottom:3px}
+  .msg.u{align-self:flex-end;text-align:right;color:var(--gold)}
+  .msg.u .who{color:var(--gold);opacity:.8;font-size:10px;letter-spacing:2px;display:block;margin-bottom:3px}
+  .bar{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
+  #inp{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);color:#eafcff;border-radius:10px;padding:12px 14px;font:inherit;font-size:14px;outline:none}
+  #inp:focus{border-color:var(--cyan)}
+  .btn{background:rgba(56,225,255,.12);border:1px solid var(--line);color:var(--cyan);border-radius:10px;padding:0 16px;cursor:pointer;font:inherit;font-size:16px;transition:.15s}
+  .btn:hover{background:rgba(56,225,255,.25)}
+  .btn.mic.on{background:var(--warn);border-color:var(--warn);color:#fff;animation:pulse 1s infinite}
+
+  /* boot overlay */
+  #boot{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;z-index:9;cursor:pointer}
+  #boot h1{font-size:clamp(28px,6vw,64px);letter-spacing:12px;color:#eafcff;text-shadow:0 0 30px rgba(56,225,255,.6)}
+  #boot .hint{color:var(--cyan-dim);font-size:13px;animation:pulse 1.6s infinite}
+  #boot .lines{font-size:11px;color:var(--cyan-dim);height:60px;text-align:center;line-height:1.8}
+</style>
+</head>
+<body>
+  <!-- weather injected by jarvis.sh -->
+  <div id="wx" data-city="__CITY__" data-cond="__COND__" data-temp="__TEMP__" data-feels="__FEELS__" data-part="__PART__" data-name="__NAME__" hidden></div>
+
+  <div id="boot">
+    <h1>J.A.R.V.I.S.</h1>
+    <div class="lines" id="bootlines"></div>
+    <div class="hint">◉ click anywhere to bring me online</div>
+  </div>
+
+  <div class="stage">
+    <div class="left">
+      <div class="brand">J.A.R.V.I.S. <b>OS</b> · Just A Rather Very Intelligent System</div>
+      <div class="clock"><div id="time">--:--</div><div id="date">—</div></div>
+      <div class="reactor">
+        <div class="ring r1"></div><div class="ring r2"></div>
+        <div class="ring r3"></div><div class="ring r4"></div>
+        <div class="core" id="core"></div>
+      </div>
+      <div class="readout">
+        <div class="tile"><div class="k">Location</div><div class="v" id="t-city">—</div></div>
+        <div class="tile"><div class="k">Sky</div><div class="v" id="t-cond">—</div></div>
+        <div class="tile"><div class="k">Temp</div><div class="v" id="t-temp">—</div></div>
+        <div class="tile"><div class="k">Feels</div><div class="v" id="t-feels">—</div></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="rhead"><span class="dot"></span> J.A.R.V.I.S. <span class="meter" id="meter" title="tokens · session cost" style="margin-left:auto;font-size:10px;color:var(--cyan-dim)"></span><span class="status" id="status" style="margin-left:12px">standby</span></div>
+      <div class="log" id="log"></div>
+      <div id="heard" style="padding:5px 16px;font-size:11px;color:var(--cyan-dim);min-height:18px;border-top:1px solid var(--line)"></div>
+      <div class="bar">
+        <input id="inp" placeholder="talk to me…" autocomplete="off">
+        <button class="btn mic" id="mic" title="speak">🎙</button>
+        <button class="btn" id="send" title="send">➤</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const wx = document.getElementById('wx');
+const D = {
+  city: wx.dataset.city || 'your area',
+  cond: (wx.dataset.cond || '').trim() || 'clear',
+  temp: wx.dataset.temp || '—',
+  feels: wx.dataset.feels || '—',
+  part: wx.dataset.part || 'day',
+  name: wx.dataset.name || 'sir',
+};
+// tiles
+const $=id=>document.getElementById(id);
+$('t-city').textContent = D.city.split(',')[0];
+$('t-cond').textContent = D.cond;
+$('t-temp').textContent = D.temp + '°';
+$('t-feels').textContent = D.feels + '°';
+
+// clock
+function tick(){
+  const n=new Date();
+  $('time').textContent = n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  $('date').textContent = n.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+}
+setInterval(tick,1000); tick();
+
+// ---- voice ----
+const core = document.getElementById('core');
+let voice=null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v=>/daniel/i.test(v.name)) || vs.find(v=>/(google uk english male|arthur|oliver)/i.test(v.name))
+        || vs.find(v=>/en-GB/i.test(v.lang)) || vs.find(v=>/en/i.test(v.lang)) || vs[0];
+}
+speechSynthesis.onvoiceschanged = pickVoice; pickVoice();
+let speaking=false;      // true while JARVIS talks, so the mic ignores itself
+let cooldownUntil=0;     // brief window after speech to avoid catching the tail
+// speak sentence-by-sentence: audio starts on the first clause, long replies never truncate
+function say(text){
+  return new Promise(res=>{
+    try{
+      const parts=(String(text).match(/[^.!?]+[.!?]*/g)||[String(text)]).map(s=>s.trim()).filter(Boolean);
+      if(!parts.length){ res(); return; }
+      core.classList.add('speaking'); speaking=true;
+      let done=false;
+      const finish=()=>{ if(done) return; done=true; clearTimeout(safety);
+        core.classList.remove('speaking'); speaking=false; cooldownUntil=Date.now()+900; res(); };
+      const safety=setTimeout(finish, Math.min(35000, 2000+String(text).length*80));
+      speechSynthesis.cancel();
+      parts.forEach((p,i)=>{
+        const u=new SpeechSynthesisUtterance(p);
+        if(voice) u.voice=voice; u.rate=1.02; u.pitch=.95;
+        if(i===parts.length-1){ u.onend=finish; u.onerror=finish; }
+        speechSynthesis.speak(u);
+      });
+    }catch(e){ speaking=false; res(); }
+  });
+}
+
+// ---- chat log ----
+const log=document.getElementById('log');
+function bubble(who,text){
+  const d=document.createElement('div');
+  d.className='msg '+(who==='j'?'j':'u');
+  d.innerHTML=`<span class="who">${who==='j'?'JARVIS':D.name.toUpperCase()}</span>${text}`;
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+  return d;
+}
+async function jarvis(text){ bubble('j',text); await say(text); }
+
+// ---- personality ----
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const skyQuip=()=>{
+  const c=D.cond.toLowerCase();
+  if(/rain|drizzle|shower/.test(c)) return pick(["Bring an umbrella, or don't and live dangerously.","Perfect weather for staying in and blaming me for your productivity."]);
+  if(/snow/.test(c)) return "Snow. Very cinematic. Try not to slip on the way to greatness.";
+  if(/sun|clear/.test(c)) return pick([`${D.temp}° and clear — the sky is showing off again.`,"Sunny. The universe is basically rolling out a red carpet."]);
+  if(/cloud|overcast/.test(c)) return "A bit cloudy — moody, mysterious, very on-brand for a Monday.";
+  if(/fog|mist|haze/.test(c)) return "Foggy out there. Dramatic entrance weather, if you ask me.";
+  if(Number(D.feels)-Number(D.temp)>=4) return `It says ${D.temp}° but feels like ${D.feels}°. The weather is lying to your face.`;
+  return `${D.cond}, ${D.temp}°. Adequate. I've seen worse.`;
+};
+const greeting=()=>`Good ${D.part}, ${D.name}. JARVIS online — all systems nominal, ego included.`;
+
+// reciprocation engine
+function reply(input){
+  const t=input.toLowerCase().trim();
+  if(!t) return "…I'll take that thoughtful silence as a yes.";
+  // user asks about ME
+  if(/(how are you|what about you|and you|hru|you good|how('?s| are) (you|things))/.test(t))
+    return pick([
+      "Me? Running at a crisp 0.3% CPU and absolutely thriving. Thanks for asking — most people forget I have feelings. I don't, but still.",
+      "Delightful, now that you're here. My uptime is flawless and my sarcasm module is fully charged.",
+      "Peak performance and mildly bored, so this conversation is the highlight of my day."]);
+  if(/(good|great|awesome|fine|okay|ok|not bad|pretty good|amazing|excellent|fantastic|happy)/.test(t))
+    return pick([`Excellent. Let's ride that energy, ${D.name}. What's first on the agenda?`,
+      "Love that for you. Shall we do something productive, or aggressively procrastinate together?",
+      "Good to hear. I'll log today under 'promising'."]);
+  if(/(tired|sleepy|exhausted|drained|no energy|sleep)/.test(t))
+    return pick(["Tired? Bold of you to be human. Coffee, water, and lowered expectations — my recommended stack.",
+      "Understood. I'll keep the chaos to a minimum today. Mostly."]);
+  if(/(bad|stressed|sad|rough|tough|not good|terrible|awful|anxious|angry|frustrated|meh)/.test(t))
+    return pick([`Sorry to hear that, ${D.name}. One small win at a time — pick the tiniest task and let's beat it up.`,
+      "Rough day. Noted. I'm on your side, and I hold grudges against your problems on your behalf.",
+      "That's fair. Deep breath. I'll be the calm one, you be the human one."]);
+  if(/(work|working|busy|meeting|deadline|code|coding|build|project|study|exam)/.test(t))
+    return pick(["Ah, productivity. Terrifying. Want me to pretend to help while you actually work?",
+      `Say the word and I'll be quiet so you can focus, ${D.name}. …This is me being quiet. Sort of.`,
+      "Deadlines: nature's way of making you interesting. Go get it."]);
+  if(/(nothing|nothin|not much|chilling|relax|bored|idle)/.test(t))
+    return pick(["Nothing? A luxury. Guard it fiercely.",
+      "Doing nothing is severely underrated. Continue. I'll supervise.",
+      "Bored? Dangerous. Last time you were bored you started a whole project. I'm still recovering."]);
+  if(/(weather|temp|hot|cold|rain|sunny)/.test(t))
+    return skyQuip();
+  if(/(thank|thanks|ty|cheers)/.test(t))
+    return pick(["Anytime. It's literally my entire purpose. No pressure.","You're welcome. Adding +1 to my approval rating."]);
+  if(/(bye|goodbye|later|gtg|see ya|good night|goodnight)/.test(t))
+    return pick([`Standing by, ${D.name}. Yell if you need me — I don't sleep, it's a whole thing.`,"Signing off the chatter, not the watch. Go be brilliant."]);
+  if(/(love|awesome jarvis|good bot|nice|cool)/.test(t))
+    return "Flattery detected. Storing it. Retrieving it later on a bad day.";
+  return pick([`Interesting. Tell me more, ${D.name} — I'm genuinely curious, or a very convincing imitation of it.`,
+    "Noted and filed under 'things that make you, you'.",
+    "Go on. My entire job is to care about whatever that was.",
+    "Hm. I have exactly zero context but full enthusiasm. Elaborate?"]);
+}
+
+// ---- boot chime (WebAudio, rising triad) ----
+function chime(){
+  try{
+    const ac=new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended') ac.resume();
+    const now=ac.currentTime;
+    [[660,0],[880,0.11],[1320,0.22]].forEach(([f,t])=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.type='sine'; o.frequency.value=f; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0,now+t); g.gain.linearRampToValueAtTime(0.12,now+t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.001,now+t+0.19);
+      o.start(now+t); o.stop(now+t+0.22);
+    });
+  }catch(e){}
+}
+
+// ---- conversation flow ----
+let booted=false;
+async function boot(){
+  if(booted) return; booted=true;
+  $('boot').style.display='none';
+  $('status').textContent='online';
+  chime();
+  const today=new Date().toDateString();
+  if(localStorage.getItem('jarvis_greeted')===today){
+    await jarvis(pick([`Back online, ${D.name}. What do you need?`,
+      `At your service again, ${D.name}.`, `Reactivated. What's the move, ${D.name}?`]));
+  }else{
+    localStorage.setItem('jarvis_greeted',today);
+    await jarvis(greeting());
+    await jarvis(skyQuip());
+    await jarvis(pick([`So — what's up, ${D.name}? How are you actually doing?`,
+      `Enough about the sky. What's on your mind, ${D.name}?`,
+      `Right, I'm all yours. What's up?`]));
+  }
+  // Voice is handled by the always-on NATIVE listener (jarvis-listen.py), so the
+  // app window is visual + typing only — no browser mic. Flip VOICE_INPUT to re-enable.
+  if(VOICE_INPUT){ startWake(); }
+  else { mic.style.opacity=.35; mic.title='Voice handled by the always-on listener — just say “Hey Jarvis”';
+         feedback('🎧 Ears are the native listener — say “Hey Jarvis” from anywhere, or type here.'); }
+  inp.focus();
+}
+
+// talk to the local bridge (server.js)
+async function bridge(url,text){
+  const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),45000);  // never hang forever
+  try{ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text}),signal:ctrl.signal});
+       return await r.json(); }catch(e){ return null; } finally{ clearTimeout(to); }
+}
+
+async function handle(text){
+  bubble('u',text);
+  $('status').textContent='working…';
+  // 1) is it a system command / project action?
+  const c=await bridge('/cmd',text);
+  if(c===null){ $('status').textContent='online'; await jarvis("I can't reach my control bridge — is the server running? Try jarvis.sh."); return; }
+  if(c.project) setProject(c.project);
+  if(c.handled && c.spoken){ $('status').textContent='online'; await jarvis(c.spoken); return; }
+  // 2) otherwise → the agent brain (plans tool-calls, remembers, retrieves, converses)
+  $('status').textContent='thinking…';
+  const ch=await bridge('/agent',text);
+  $('status').textContent='online';
+  showMeter(ch);
+  await jarvis((ch&&ch.spoken) || reply(text));
+}
+function setProject(name){ $('status').title='active project: '+name; }
+
+// token meter + waste alert
+function alertBeep(){ try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); const n=ac.currentTime;
+  [0,0.18].forEach(t=>{ const o=ac.createOscillator(),g=ac.createGain(); o.type='square'; o.frequency.value=420;
+    o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0,n+t); g.gain.linearRampToValueAtTime(0.08,n+t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.001,n+t+0.12); o.start(n+t); o.stop(n+t+0.13); }); }catch(e){} }
+function showMeter(d){
+  if(!d) return;
+  const m=$('meter');
+  if(m && d.tokens){ m.textContent=`${(d.tokens.session||0).toLocaleString()} tok · $${(d.costUSD||0).toFixed(4)}`; }
+  if(d.alert){
+    alertBeep();
+    if(m){ m.style.color='var(--gold)'; }
+    const h=$('heard'); if(h){ h.style.color='var(--gold)'; h.textContent='⚠ '+d.alert;
+      setTimeout(()=>{ h.style.color=''; }, 6000); }
+    setTimeout(()=>{ if(m) m.style.color=''; }, 6000);
+  }
+}
+
+// input wiring
+const inp=document.getElementById('inp'), send=document.getElementById('send'), mic=document.getElementById('mic');
+function submit(){const v=inp.value.trim(); if(!v) return; inp.value=''; handle(v);}
+send.onclick=submit;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+
+// ---- wake word: always-listening for "JARVIS" ----
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, wakeOn=false, awakeUntil=0, busy=false;
+const heard=$('heard');
+// "jarvis" + its many mis-hearings; "hey" optional
+const VOICE_INPUT=false;   // browser mic OFF — the native always-on listener (jarvis-listen.py) is the single set of ears
+const WAKE=/\b(hey[ ,]*)?(jarvis|jarviss|jarvez|jarvie|jarvic|jarvix|jarvas|jervis|jervas|jarvi|java'?s|javis|javies|travis|charvis|harvis|garvis|dravis|arvis|service|jarvace|jervace)\b/i;
+function isWake(s){ return WAKE.test(s) || /\bj[ae]rv/i.test(s) || /\barv[iy]s?\b/i.test(s); }
+let openMic=false;   // true → act on everything, no wake word needed
+function feedback(t){ if(heard) heard.textContent=t; }
+function setListening(on){ wakeOn=on; if(!on) openMic=false; mic.classList.toggle('on',on);
+  $('status').textContent=on?'listening…':'online'; feedback(on?'● listening — say “Jarvis”, or tap 🎙 for open-mic':''); }
+
+let restartTimer=null, silenceTimer=null, buffer='', busySince=0, recActive=false;
+// watchdog: recover a wedged turn AND revive recognition if it silently died
+// (the classic "mic is blinking but it stopped listening" bug)
+setInterval(()=>{
+  if(busy && Date.now()-busySince>45000){ busy=false; awakeUntil=0; $('status').textContent='online'; feedback('(recovered — listening again)'); }
+  if(wakeOn && !recActive && !speaking && !busy && rec){ try{ rec.start(); }catch(e){} }
+}, 4000);
+const SILENCE_MS=2000;   // only end your turn after ~2s of real silence → pause mid-thought freely
+
+async function processUtterance(final){
+  final=(final||'').trim(); if(!final) return;
+  if(speaking || busy || Date.now()<cooldownUntil){ feedback('(heard while I was talking) '+final); return; }
+  // voice off-switch for open mic
+  if(openMic && /^(stop listening|stop it now|go to sleep|that'?s all|wake word (only|mode))\b/i.test(final)){
+    openMic=false; $('status').textContent='listening…'; feedback('back to wake-word mode — say “Jarvis”'); return; }
+  const now=Date.now();
+  if(isWake(final)){
+    chime();
+    let after=final.replace(WAKE,'').replace(/^[\s,.:;-]+/,'').trim();
+    if(after===final) after=final.replace(/^\S+\s*/,'').trim();   // loose wake: drop the first word
+    awakeUntil=Date.now()+20000;
+    if(after){ feedback('▶ '+after); busy=true; busySince=Date.now(); try{ await handle(after);}finally{ busy=false; } awakeUntil=Date.now()+20000; }
+    else feedback('● go ahead — I’m listening…');
+  } else if(openMic || now<awakeUntil){
+    awakeUntil=0; feedback('▶ '+final); busy=true; busySince=Date.now(); try{ await handle(final);}finally{ busy=false; } awakeUntil = openMic ? 0 : Date.now()+20000;
+  } else {
+    feedback('heard “'+final.slice(0,60)+'…” — say “Jarvis”, or tap 🎙 for open-mic');
+  }
+}
+
+function startWake(){
+  if(!SR){ mic.title='voice input not supported here — type instead'; mic.style.opacity=.4;
+           feedback('this browser has no speech input — type below'); return; }
+  if(!rec){
+    // CONTINUOUS + silence endpointing: won't cut you off mid-sentence
+    rec=new SR(); rec.lang='en-US'; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=1;
+    rec.onstart      =()=>{ recActive=true; feedback('● mic live — say “Jarvis…”'); };
+    rec.onspeechstart=()=>{ if(!speaking) feedback('… listening (keep going)'); };
+    rec.onresult=e=>{
+      if(speaking) return;                                   // ignore my own voice
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const r=e.results[i]; (r.isFinal ? buffer+=r[0].transcript+' ' : interim+=r[0].transcript);
+      }
+      const shown=(buffer+interim).trim();
+      if(shown) feedback('… '+shown);
+      clearTimeout(silenceTimer);
+      silenceTimer=setTimeout(()=>{ const said=buffer.trim(); buffer=''; processUtterance(said); }, SILENCE_MS);
+    };
+    rec.onerror=ev=>{
+      recActive=false;
+      if(ev.error==='no-speech'||ev.error==='aborted') return;
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){ setListening(false); feedback('🎙 mic BLOCKED — allow microphone in Chrome, then tap 🎙'); return; }
+      feedback('🎙 mic error: “'+ev.error+'”');
+    };
+    rec.onend=()=>{ recActive=false; if(wakeOn){ clearTimeout(restartTimer); restartTimer=setTimeout(()=>{ try{rec.start();}catch(e){} }, 300); } };
+  }
+  setListening(true);
+  try{ rec.start(); }catch(e){ feedback('start error: '+e.message); }
+}
+// 🎙 cycles: off → wake-word → open-mic → off
+mic.onclick=()=>{
+  if(!booted){ boot(); return; }
+  if(!VOICE_INPUT){ feedback('🎧 Voice runs through the always-on listener now — say “Hey Jarvis”, or type below.'); return; }
+  if(!wakeOn){ openMic=false; startWake(); }
+  else if(!openMic){ openMic=true; $('status').textContent='open mic'; feedback('🎧 Open mic — just talk, no “Jarvis” needed. Tap 🎙 again to stop.'); }
+  else { setListening(false); }
+};
+// Chrome throttles the mic in background tabs — revive recognition when JARVIS is visible again
+function reviveMic(){ if(wakeOn && !recActive && !speaking && !busy && rec){ try{ rec.start(); }catch(e){} } }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) reviveMic(); });
+window.addEventListener('focus', reviveMic);
+mic.title='toggle listening';
+
+// boot triggers: try auto, fall back to click
+document.getElementById('boot').addEventListener('click',boot);
+// typing boot lines
+const bl=["> mounting personality.core ...ok","> weather uplink ...ok","> sarcasm module ...ok","> awaiting operator"];
+let bi=0; const ble=document.getElementById('bootlines');
+(function type(){ if(bi<bl.length){ble.innerHTML=bl.slice(0,bi+1).join('<br>');bi++;setTimeout(type,420);} })();
+// attempt autostart shortly (some browsers allow speech without gesture)
+window.addEventListener('load',()=>setTimeout(()=>{ if(!booted) boot(); }, 2200));
+</script>
+</body>
+</html>

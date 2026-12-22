@@ -1,0 +1,12 @@
+{
+  "_comment": "role -> model. Cheap by default. Change any line to switch models; JARVIS reloads it live.",
+  "chat": "gpt-4o-mini",
+  "planner": "gpt-4o-mini",
+  "summarizer": "gpt-4o",
+  "_coding": "handed to the Claude Code CLI (interactive) — not an API model",
+  "budgetTokens": 50000,
+  "budgetDays": 2,
+  "budgetUSD": 1.0,
+  "budgetUSDDays": 10,
+  "heavyTurnTokens": 4000
+}
