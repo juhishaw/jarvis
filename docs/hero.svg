@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" font-family="ui-monospace,Menlo,monospace">
+  <defs>
+    <radialGradient id="bg" cx="38%" cy="45%" r="75%">
+      <stop offset="0%" stop-color="#04141d"/>
+      <stop offset="70%" stop-color="#020608"/>
+    </radialGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#eafcff"/>
+      <stop offset="35%" stop-color="#38e1ff"/>
+      <stop offset="70%" stop-color="#1a7f96"/>
+      <stop offset="72%" stop-color="transparent"/>
+    </radialGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+
+  <rect width="1200" height="420" fill="url(#bg)"/>
+  <!-- scanlines -->
+  <g opacity="0.05">
+    <rect width="1200" height="420" fill="url(#bg)"/>
+  </g>
+
+  <!-- arc reactor -->
+  <g transform="translate(250 210)">
+    <circle r="150" fill="none" stroke="#38e1ff" stroke-opacity="0.15" stroke-width="1"/>
+    <circle r="120" fill="none" stroke="#38e1ff" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="6 8"/>
+    <circle r="150" fill="none" stroke="#38e1ff" stroke-width="2" stroke-dasharray="180 320" transform="rotate(-40)"/>
+    <circle r="92"  fill="none" stroke="#ffcf6b" stroke-width="2" stroke-dasharray="70 420" transform="rotate(120)"/>
+    <circle r="88"  fill="none" stroke="#38e1ff" stroke-opacity="0.3" stroke-width="1"/>
+    <circle r="46" fill="url(#core)" filter="url(#glow)"/>
+  </g>
+
+  <!-- title block -->
+  <g transform="translate(520 150)">
+    <text x="0" y="0" fill="#eafcff" font-size="52" letter-spacing="10" filter="url(#glow)">J.A.R.V.I.S.</text>
+    <text x="4" y="40" fill="#38e1ff" font-size="16" letter-spacing="5">JUST A RATHER VERY INTELLIGENT SYSTEM</text>
+    <text x="4" y="92" fill="#dff9ff" font-size="18">A personal, voice-driven macOS assistant.</text>
+    <text x="4" y="120" fill="#7fb9c9" font-size="15">"Hey Jarvis…"  →  plan · act · observe  →  it runs your Mac.</text>
+
+    <!-- readout tiles -->
+    <g font-size="12" transform="translate(4 160)">
+      <g>
+        <rect width="150" height="46" rx="8" fill="#0b1c26" fill-opacity="0.6" stroke="#38e1ff" stroke-opacity="0.28"/>
+        <text x="12" y="18" fill="#1a7f96" letter-spacing="1.5">BRAIN</text>
+        <text x="12" y="36" fill="#eafcff" font-size="14">OpenAI agent</text>
+      </g>
+      <g transform="translate(166 0)">
+        <rect width="150" height="46" rx="8" fill="#0b1c26" fill-opacity="0.6" stroke="#38e1ff" stroke-opacity="0.28"/>
+        <text x="12" y="18" fill="#1a7f96" letter-spacing="1.5">EARS</text>
+        <text x="12" y="36" fill="#eafcff" font-size="14">always-on voice</text>
+      </g>
+      <g transform="translate(332 0)">
+        <rect width="150" height="46" rx="8" fill="#0b1c26" fill-opacity="0.6" stroke="#38e1ff" stroke-opacity="0.28"/>
+        <text x="12" y="18" fill="#1a7f96" letter-spacing="1.5">REACH</text>
+        <text x="12" y="36" fill="#eafcff" font-size="14">apps · media · files</text>
+      </g>
+    </g>
+  </g>
+</svg>

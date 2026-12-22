@@ -1,5 +1,7 @@
 # 🤖 JARVIS
 
+<p align="center"><img src="docs/hero.svg" width="860" alt="JARVIS — a personal voice-driven macOS assistant"></p>
+
 A personal, Iron-Man-style voice assistant for macOS. It boots at login into a
 full-screen HUD, listens from anywhere for **"Hey Jarvis"**, holds real
 conversations, and runs your Mac + your projects by voice — open/close apps,
