@@ -6,10 +6,10 @@ it, then check it off. Keep each change real and self-contained.
 ## Done
 
 - [x] MIT `LICENSE` + README license section (2026-12-23)
+- [x] `CONTRIBUTING.md` — setup, running, checking and submitting changes (2026-12-23)
 
 ## Queued
 
-- [ ] `CONTRIBUTING.md` — how to set up `.env`, run the server, and submit changes
 - [ ] `package.json` with `start` / `test` / `eval` scripts (no deps required)
 - [ ] Tests for `brain.js` budget/model-selection logic + a small `npm test`
 - [ ] Tests for the reflex router (intent → tool mapping)
@@ -23,6 +23,9 @@ it, then check it off. Keep each change real and self-contained.
 - [ ] Real HUD screenshot for README (needs Screen Recording permission) or
       improve `docs/hero.svg`
 - [ ] Document each tool in `tools/` with a short header comment
+- [ ] Remove hard-coded paths — derive the repo dir and Node binary in the shell
+      scripts and `tools/jarvis` instead of assuming `~/projects/jarvis`
+- [ ] Treat unfilled `.env.example` placeholders (`...`) as unset
 
 ## Rules
 

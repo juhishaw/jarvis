@@ -93,6 +93,12 @@ will ask macOS for **Microphone / Automation / Accessibility** permission.
 
 ---
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and how to send a change.
+
+---
+
 ## License
 
 Released under the [MIT License](LICENSE) © 2026 Juhi Shaw.
